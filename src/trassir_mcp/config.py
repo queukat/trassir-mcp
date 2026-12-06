@@ -141,6 +141,9 @@ def load_config(project_dir: Path | None = None) -> TrassirConfigStore:
     cwd = Path.cwd()
     if cwd not in search_dirs:
         search_dirs.append(cwd)
+    user_cfg_dir = Path.home() / ".config" / "trassir-mcp"
+    if user_cfg_dir not in search_dirs:
+        search_dirs.append(user_cfg_dir)
 
     for directory in search_dirs:
         _load_dotenv_file(directory / ".env")

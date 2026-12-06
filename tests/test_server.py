@@ -78,7 +78,7 @@ async def test_mcp_tool_catalog_and_core_calls(tmp_path: Path) -> None:
     call_count_before = len(backend.calls)
     blocked = await mcp.call_tool(
         "trassir_set_setting",
-        {"path": "ip_cameras/Dev1/channel00_video_bitrate", "value": 4096},
+        {"path": "ip_cameras/Dev1/channel00_video_bitrate", "value": "4096"},
     )
     assert json.loads(blocked.content[0].text)["applied"] is False
     assert len(backend.calls) == call_count_before
@@ -86,7 +86,7 @@ async def test_mcp_tool_catalog_and_core_calls(tmp_path: Path) -> None:
     # Confirmed write succeeds
     applied = await mcp.call_tool(
         "trassir_set_setting",
-        {"path": "ip_cameras/Dev1/channel00_video_bitrate", "value": 4096, "confirm": True},
+        {"path": "ip_cameras/Dev1/channel00_video_bitrate", "value": "4096", "confirm": True},
     )
     assert json.loads(applied.content[0].text)["applied"] is True
 

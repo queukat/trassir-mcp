@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 import httpx
@@ -404,5 +405,38 @@ async def test_archive_jit_export_events_and_ptz(
         ptz = await client.ptz_control("preset_goto", channel="Camera 01", preset=1)
         assert ptz["auto_opened"] is True
         assert ptz["response"]["success"] == "1"
+    finally:
+        await client.aclose()
+
+
+async def test_concurrent_sid_refresh_single_login() -> None:
+    login_calls = 0
+    current_sid = "sid-1"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal login_calls, current_sid
+        if request.url.path == "/login":
+            login_calls += 1
+            current_sid = f"sid-{login_calls}"
+            return httpx.Response(200, json={"success": 1, "sid": current_sid})
+        if request.url.path == "/health":
+            sid = request.url.params.get("sid")
+            if sid == "sid-1":
+                return httpx.Response(401, json={"success": "0", "error_code": "invalid sid"})
+            return httpx.Response(200, json={"disks": "1"})
+        return httpx.Response(404)
+
+    cfg = TrassirServerConfig(name="race", host="192.168.1.200", sdk_password="sdk")
+    client = TrassirClient(cfg, transport=httpx.MockTransport(handler), login_cooldown_sec=0.0)
+    try:
+        # Prime sid-1
+        await client.login("sdk")
+        assert login_calls == 1
+
+        # Both concurrent calls fail on sid-1; only ONE extra /login should occur (total=2)
+        r1, r2 = await asyncio.gather(client.get_health(), client.get_health())
+        assert r1["health"]["disks"] == "1"
+        assert r2["health"]["disks"] == "1"
+        assert login_calls == 2
     finally:
         await client.aclose()

@@ -221,12 +221,12 @@ def create_server(pool: TrassirClientPool | None = None) -> MCPServer:
     @_mcp_tool(mcp, annotations=_DESTRUCTIVE)
     async def trassir_set_setting(
         path: str,
-        value: str | int | float | bool,
+        value: str,
         confirm: bool = False,
         verify: bool = True,
         server: str | None = None,
     ) -> dict[str, Any]:
-        """Write a TRASSIR server setting (/settings/{path}={value}). Set confirm=True to apply."""
+        """Write a TRASSIR server setting (/settings/{path}={value}). Pass value as string (e.g. '8192', '1', '0'). Set confirm=True to apply."""
         if not confirm:
             return {
                 "applied": False,
@@ -283,14 +283,14 @@ def create_server(pool: TrassirClientPool | None = None) -> MCPServer:
     @_mcp_tool(mcp, annotations=_READ_ONLY)
     async def trassir_get_screenshot(
         channel: str,
-        timestamp: str | int | float | None = None,
+        timestamp: str | None = None,
         figures: bool = False,
         server_guid: str | None = None,
         save_path: str | None = None,
         return_image: bool = True,
         server: str | None = None,
     ) -> list[types.TextContent | types.ImageContent]:
-        """Capture a live or archived JPEG frame from a channel (by name or GUID). Returns visual ImageContent plus metadata."""
+        """Capture a live or archived JPEG frame from a channel (by name or GUID). timestamp accepts 'now', ISO, YYYYMMDDTHHMMSS, or unix epoch string."""
         client = active_pool.get_client(server)
         shot = await client.get_screenshot(
             channel,
@@ -394,10 +394,10 @@ def create_server(pool: TrassirClientPool | None = None) -> MCPServer:
         channel: str | None = None,
         token: str | None = None,
         stream: Literal["archive_main", "archive_sub"] = "archive_main",
-        start: str | int | float | None = None,
-        stop: str | int | float | None = None,
+        start: str | None = None,
+        stop: str | None = None,
         speed: float | None = None,
-        timestamp: str | int | float | None = None,
+        timestamp: str | None = None,
         direction: int | None = None,
         server: str | None = None,
     ) -> dict[str, Any]:
@@ -435,8 +435,8 @@ def create_server(pool: TrassirClientPool | None = None) -> MCPServer:
     @_mcp_tool(mcp, annotations=_WRITE_ACTION)
     async def trassir_local_archive_export(
         channel: str,
-        start_time: str | int | float,
-        end_time: str | int | float,
+        start_time: str,
+        end_time: str,
         filename: str,
         is_hardware: bool = False,
         want_substream: bool = False,
@@ -453,7 +453,7 @@ def create_server(pool: TrassirClientPool | None = None) -> MCPServer:
         operator_gui_guid: str | None = None,
         server: str | None = None,
     ) -> dict[str, Any]:
-        """Start a local server-side archive export into TRASSIR's Screenshots folder (/objects/{guid}/export_archive)."""
+        """Start a local server-side archive export into TRASSIR's Screenshots folder (.avi or .travi; supports MPEG4/WMV/PCM/WMA transcoding)."""
         client = active_pool.get_client(server)
         return await client.local_archive_export(
             channel,
@@ -493,8 +493,8 @@ def create_server(pool: TrassirClientPool | None = None) -> MCPServer:
     @_mcp_tool(mcp, annotations=_WRITE_ACTION)
     async def trassir_jit_export_create(
         channel: str,
-        start_time: str | int | float,
-        end_time: str | int | float,
+        start_time: str,
+        end_time: str,
         is_hardware: bool = False,
         prefer_substream: bool = False,
         server: str | None = None,
@@ -541,8 +541,8 @@ def create_server(pool: TrassirClientPool | None = None) -> MCPServer:
     @_mcp_tool(mcp, annotations=_WRITE_ACTION)
     async def trassir_jit_export_clip(
         channel: str,
-        start_time: str | int | float,
-        end_time: str | int | float,
+        start_time: str,
+        end_time: str,
         output_path: str,
         is_hardware: bool = False,
         prefer_substream: bool = False,

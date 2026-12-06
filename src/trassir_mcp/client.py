@@ -203,18 +203,25 @@ class TrassirClient:
         *,
         session_slot: str | None = None,
         force: bool = False,
+        refresh_if_sid: str | None = None,
     ) -> SessionState:
         """Obtain (or reuse) a TRASSIR session id (sid), respecting 5-second login rate limit."""
         slot = session_slot or kind
         now = time.monotonic()
         existing = self._sessions.get(slot)
-        if not force and existing and (now - existing.last_used_at) < self.SESSION_TTL_SEC:
+        if refresh_if_sid is not None:
+            if existing and existing.sid != refresh_if_sid:
+                return existing
+        elif not force and existing and (now - existing.last_used_at) < self.SESSION_TTL_SEC:
             return existing
 
         async with self._login_lock:
             now = time.monotonic()
             existing = self._sessions.get(slot)
-            if not force and existing and (now - existing.last_used_at) < self.SESSION_TTL_SEC:
+            if refresh_if_sid is not None:
+                if existing and existing.sid != refresh_if_sid:
+                    return existing
+            elif not force and existing and (now - existing.last_used_at) < self.SESSION_TTL_SEC:
                 return existing
 
             if self._login_cooldown_sec > 0 and self._last_login_at > 0:
@@ -314,8 +321,13 @@ class TrassirClient:
         kind = self._pick_auth_kind(auth_mode)
         slot = session_slot or kind
 
+        failed_sid: str | None = None
         for attempt in range(2):
-            session = await self.login(kind, session_slot=slot, force=(attempt > 0))
+            session = await self.login(
+                kind,
+                session_slot=slot,
+                refresh_if_sid=failed_sid if attempt > 0 else None,
+            )
             call_params = dict(req_params)
             call_params["sid"] = session.sid
             try:
@@ -336,7 +348,9 @@ class TrassirClient:
             session.last_used_at = time.monotonic()
 
             if resp.status_code in (401, 403) and attempt == 0:
-                self._sessions.pop(slot, None)
+                failed_sid = session.sid
+                if self._sessions.get(slot) is session:
+                    self._sessions.pop(slot, None)
                 continue
 
             content_type = (resp.headers.get("content-type") or "").lower()
@@ -346,7 +360,9 @@ class TrassirClient:
                 except ValueError:
                     parsed = None
                 if _is_auth_error_payload(parsed) and attempt == 0:
-                    self._sessions.pop(slot, None)
+                    failed_sid = session.sid
+                    if self._sessions.get(slot) is session:
+                        self._sessions.pop(slot, None)
                     continue
                 if not allow_error_payload:
                     is_err, err_msg = _is_error_payload(parsed)
