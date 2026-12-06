@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-import asyncio
-from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager
-from functools import wraps
 import json
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager, suppress
+from functools import wraps
 from pathlib import Path
 from typing import Any, Literal, TypeVar
 
@@ -567,10 +566,8 @@ def create_server(pool: TrassirClientPool | None = None) -> MCPServer:
             task_id, output_path, timeout=timeout_sec
         )
         status: Any = None
-        try:
+        with suppress(TrassirError):
             status = await client.jit_export_status(task_id)
-        except TrassirError:
-            pass
         return {
             "channel_guid": created["channel_guid"],
             "channel_name": created["channel_name"],

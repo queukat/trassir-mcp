@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass, field
 import json
-from pathlib import Path
 import ssl
 import time
+from contextlib import suppress
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import quote
 
@@ -84,7 +85,7 @@ def _is_auth_error_payload(payload: Any) -> bool:
         return False
     success = str(payload.get("success", "")).strip()
     err = str(payload.get("error_code") or payload.get("error") or "").lower()
-    if success == "0" and any(
+    return success == "0" and any(
         needle in err
         for needle in (
             "sid",
@@ -97,9 +98,7 @@ def _is_auth_error_payload(payload: Any) -> bool:
             "permission",
             "rights",
         )
-    ):
-        return True
-    return False
+    )
 
 
 def _is_error_payload(payload: Any) -> tuple[bool, str]:
@@ -525,10 +524,7 @@ class TrassirClient:
             raise TrassirApiError(
                 "Setting path must be a non-empty relative path without '=' (e.g. 'ip_cameras/<guid>/channel00_video_bitrate')."
             )
-        if isinstance(value, bool):
-            val_str = "1" if value else "0"
-        else:
-            val_str = str(value)
+        val_str = ("1" if value else "0") if isinstance(value, bool) else str(value)
 
         encoded_val = quote(val_str, safe="")
         write_res = await self.request_json(
@@ -836,10 +832,12 @@ class TrassirClient:
         """Open/ping the stream endpoint briefly so TRASSIR activates archive readers."""
         url = f"{self.config.stream_base_url}/{token}"
         try:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(1.5)) as stream_client:
-                async with stream_client.stream("GET", url) as resp:
-                    async for _ in resp.aiter_bytes():
-                        break
+            async with (
+                httpx.AsyncClient(timeout=httpx.Timeout(1.5)) as stream_client,
+                stream_client.stream("GET", url) as resp,
+            ):
+                async for _ in resp.aiter_bytes():
+                    break
         except httpx.HTTPError:
             # Non-fatal: stream port 555 may be firewalled while 8080 works.
             pass
@@ -1454,12 +1452,10 @@ class TrassirClient:
             res = await self.request_json("GET", "/ptz", params=params, auth_mode="sdk")
         finally:
             if opened_here and cmd not in {"turn", "zoom", "focus", "iris"}:
-                try:
+                with suppress(TrassirError):
                     await self.request_json(
                         "GET", "/ptz", params={"command": "close"}, auth_mode="sdk"
                     )
-                except TrassirError:
-                    pass
 
         return {
             "command": cmd,

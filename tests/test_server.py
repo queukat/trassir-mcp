@@ -6,14 +6,13 @@ import json
 from pathlib import Path
 
 import httpx
-from mcp.server.mcpserver.exceptions import ToolError
 import pytest
+from mcp.server.mcpserver.exceptions import ToolError
+from test_client import FakeTrassirBackend
 
 from trassir_mcp.client import TrassirClientPool
 from trassir_mcp.config import TrassirConfigStore, TrassirServerConfig
 from trassir_mcp.server import create_server
-
-from test_client import FakeTrassirBackend
 
 
 def _make_test_server() -> tuple[object, FakeTrassirBackend]:

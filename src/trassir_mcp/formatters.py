@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import re
+from datetime import UTC, datetime
 from typing import Any
-
 
 _CHANNEL_RIGHTS_BITS: tuple[tuple[int, str], ...] = (
     (1 << 0, "view_live"),
@@ -89,13 +88,13 @@ def format_us_timestamp(ts: int | str | None) -> str | None:
         return str(ts)
     if val > 10_000_000_000_000:  # microseconds
         sec, us = divmod(val, 1_000_000)
-        dt = datetime.fromtimestamp(sec, tz=timezone.utc).replace(tzinfo=None)
+        dt = datetime.fromtimestamp(sec, tz=UTC).replace(tzinfo=None)
         return f"{dt.strftime('%Y-%m-%d %H:%M:%S')}.{us:06d}"
     if val > 10_000_000_000:  # milliseconds
         sec, ms = divmod(val, 1_000)
-        dt = datetime.fromtimestamp(sec, tz=timezone.utc).replace(tzinfo=None)
+        dt = datetime.fromtimestamp(sec, tz=UTC).replace(tzinfo=None)
         return f"{dt.strftime('%Y-%m-%d %H:%M:%S')}.{ms:03d}"
-    dt = datetime.fromtimestamp(val, tz=timezone.utc).replace(tzinfo=None)
+    dt = datetime.fromtimestamp(val, tz=UTC).replace(tzinfo=None)
     return dt.strftime("%Y-%m-%d %H:%M:%S")
 
 
