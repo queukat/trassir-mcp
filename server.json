@@ -1,0 +1,53 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.queukat/trassir-mcp",
+  "title": "TRASSIR VMS MCP Server",
+  "description": "MCP server for DSSL TRASSIR VMS: health, channels, screenshots, PTZ, archive, exports, and events.",
+  "version": "0.1.0",
+  "repository": {
+    "url": "https://github.com/queukat/trassir-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "trassir-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "TRASSIR_HOST",
+          "description": "TRASSIR server hostname or IP address",
+          "isRequired": true,
+          "isSecret": false
+        },
+        {
+          "name": "TRASSIR_PORT",
+          "description": "TRASSIR SDK HTTPS port (default: 8080)",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "TRASSIR_USERNAME",
+          "description": "TRASSIR user account for /channels, /get_video, and archive endpoints",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "TRASSIR_PASSWORD",
+          "description": "Password for TRASSIR_USERNAME",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "TRASSIR_SDK_PASSWORD",
+          "description": "TRASSIR SDK password (Script user) for objects, events, screenshots, settings, and PTZ",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}
